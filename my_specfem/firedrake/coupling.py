@@ -2,8 +2,6 @@
 
 import firedrake as fd
 
-from .discretization import gll_quadrature
-
 
 class FluidSolidInterface:
     def __init__(self, meshes, acoustic, elastic):
@@ -13,10 +11,9 @@ class FluidSolidInterface:
             raise ValueError("this conforming interface requires equal GLL degrees")
         # Select only interface facets on the integration mesh. In this version
         # intersect_measures must use 'everywhere' on the other mesh.
-        surface = fd.Measure(
-            "ds", domain=meshes.solid, subdomain_id=meshes.interface_id,
+        surface = elastic.spatial.surface_measure(
+            meshes.solid, meshes.interface_id,
             intersect_measures=[fd.ds(domain=meshes.fluid)],
-            metadata={"quadrature_rule": gll_quadrature(acoustic.degree, 2)},
         )
         self.matrix = fd.assemble(
             -fd.TestFunction(acoustic.space)
