@@ -4,14 +4,11 @@ from time import perf_counter
 
 import firedrake as fd
 import numpy as np
-from FIAT.quadrature import GaussLobattoLegendreQuadratureLineRule
-from FIAT.reference_element import UFCInterval
-from finat.point_set import PointSet
-from finat.quadrature import QuadratureRule, TensorProductQuadratureRule
 
 from my_specfem.acoustic import pressure_from_potential_acceleration
 from my_specfem.acquisition import PRESSURE_CHANNELS, Ricker, Seismogram
 from my_specfem.time_integration import initialize, newmark_step
+from my_specfem.firedrake.discretization import gll_quadrature
 
 
 class FiredrakeAcoustic:
@@ -24,14 +21,7 @@ class FiredrakeAcoustic:
         trial, test = fd.TrialFunction(self.space), fd.TestFunction(self.space)
 
         # Collocate mass AND stiffness quadrature with the p+1 interpolation nodes.
-        line = UFCInterval()
-        fiat_rule = GaussLobattoLegendreQuadratureLineRule(line, degree + 1)
-        factors = [
-            QuadratureRule(PointSet(fiat_rule.get_points()), fiat_rule.get_weights())
-            for _ in range(3)
-        ]
-        quadrature = TensorProductQuadratureRule(factors)
-        measure = fd.dx(scheme=quadrature)
+        measure = fd.dx(scheme=gll_quadrature(degree, 3))
         self.mass_matrix = fd.assemble(trial * test / (density * vp**2) * measure)
         self.stiffness_matrix = fd.assemble(
             fd.inner(fd.grad(trial), fd.grad(test)) / density * measure
