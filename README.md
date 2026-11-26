@@ -34,3 +34,30 @@ uv run python -m unittest discover -s tests -v
 场数组按 `(domain_node, component)` 存储。单元场按 `(domain_element, i, j, k, component)` 存储，`i, j, k` 分别沿三个参考坐标轴。梯度末轴是物理空间方向。同域单元在共享面上使用同一个场节点号，单元贡献在装配时累加。流固界面的一个几何点在两个域中各有一个场节点，分别索引标量势和位移。
 
 测试中另有一个双单元、双材料盒子，检查共享面的 25 个 GLL 点、全局质量、应变能和点力与采样的功配对。时间推进用振子校验，完整弹性正演用时间步减半检查波形。纯声学用刚壁盒子的解析驻波检查频率和压力符号。耦合测试检查各域的集中质量、面权重、共享边的载荷累加、台阶界面的法向，以及法向入射的反射压力和透射位移。
+
+## Firedrake 对照实验
+
+`experiments/firedrake_acoustic.py` 用 Firedrake 的六面体 Q4 空间复现纯声学盒子。基函数和体积求积均采用每轴 5 点的 GLL 规则。Firedrake 负责网格、DOF、质量和刚度装配，以及通过 VertexOnlyMesh 建立点插值算子。点源载荷由该算子的转置构造。实验复用项目的 Ricker、Newmark、压力定义和 CSV writer。
+
+在项目根目录执行以下 PowerShell 命令，需要 Docker Desktop 的 Linux 引擎运行。
+
+```powershell
+docker run --rm --mount "type=bind,source=$PWD,target=/work" -w /work firedrakeproject/firedrake-vanilla-default:2026.4.1 python3 -m experiments.compare_firedrake
+```
+
+本次使用的官方镜像 digest 为 `sha256:705e7375e46c0772f4b54cf413fa74e8f7388f25cb4624a104754f80fdcf29ea`，本地镜像大小约 6.48 GB。Firedrake 运行环境为 Linux / Python 3.12.3 / Firedrake 2026.4.1。常规 NumPy 算例仍通过上面的 uv 命令运行。
+
+比较程序输出 `output/firedrake/comparison.json`、Firedrake 和 NumPy 的压力 CSV，以及驻波压力 CSV。所有对照均在同一容器、单进程下执行，按坐标匹配两种实现各自的节点编号。2026-11-26 的实测结果如下，表中的差异均为相对 L2 范数。
+
+| 检查 | 结果 |
+| --- | --- |
+| 全局 GLL 节点 | 两边均为 1377 个 |
+| 质量矩阵非对角部分 | 0 |
+| 集中质量相对差异 | 3.20e-15 |
+| 随机场的刚度作用相对差异 | 1.86e-15 |
+| 两站 201 个时刻的压力相对差异 | 7.72e-15 |
+| 刚壁驻波对解析解的相对误差 | 2.67e-5 |
+
+一次运行中 Firedrake 的算子初始化约 2.73 s，点算子准备约 0.0043 s，时间推进约 0.015 s。NumPy 的整个算例约 0.033 s。计时排除了 Python 导入和对照检查。这里 Firedrake 先装配稀疏刚度矩阵，NumPy 每步计算单元积分，这些数据用于了解小算例的运行成本。实验只验证了均匀声学和刚壁边界，流固混合域的映射与积分仍需单独验证。
+
+当前版本的 UFL 会对自定义 TensorProductQuadratureRule 打印 metadata 转字符串的警告。比较程序继续执行，并检查质量确实为对角及算子和波形的一致性。
