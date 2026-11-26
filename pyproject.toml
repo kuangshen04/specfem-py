@@ -1,7 +1,7 @@
 [project]
 name = "my-specfem"
 version = "0.1.0"
-description = "A teaching solver for 3D elastic spectral-element wave propagation"
+description = "A Firedrake teaching wave solver with a NumPy SEM reference"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [

@@ -1,40 +1,35 @@
-"""Run all three teaching cases using native Firedrake fields."""
-
-from argparse import ArgumentParser
-from pathlib import Path
+"""Build the four teaching cases using native Firedrake fields."""
 
 import firedrake as fd
 import numpy as np
 
-from main import SOURCE_POSITION
-from my_specfem.acoustic import AcousticMaterial
-from my_specfem.acquisition import Ricker
-from my_specfem.elastic import IsotropicMaterial
+from examples.parameters import BOX_CELLS, BOX_SIZE, RECEIVER_POSITIONS, SOURCE_POSITION, STATION_IDS
+from my_specfem.materials import AcousticMaterial, IsotropicMaterial
+from my_specfem.wavelets import Ricker
 from my_specfem.firedrake.acquisition import PointOperator, PointSource
 from my_specfem.firedrake.boundaries import AcousticImpedance
 from my_specfem.firedrake.coupling import FluidSolidInterface
 from my_specfem.firedrake.discretization import box_mesh, fluid_solid_meshes
 from my_specfem.firedrake.forward import run_acoustic, run_coupled, run_elastic
 from my_specfem.firedrake.operators import acoustic_operator, elastic_operator
-from my_specfem.firedrake.time_integration import Newmark, RK4, State
-from my_specfem.io import write_seismogram
+from my_specfem.firedrake.time_integration import State
 
 
 def homogeneous_box(*, stepper=None):
-    mesh = box_mesh((4, 2, 2), (400.0, 200.0, 200.0))
+    mesh = box_mesh(BOX_CELLS, BOX_SIZE)
     operator = elastic_operator(mesh, IsotropicMaterial(2500.0, 3000.0, 1700.0))
     source = PointSource(PointOperator(operator.space, [SOURCE_POSITION]), [1e8, 0, 0], Ricker(20))
-    receivers = PointOperator(operator.space, [(143, 92, 88), (269, 114, 93)])
-    return run_elastic(operator, source, receivers, ("STA01", "STA02"),
+    receivers = PointOperator(operator.space, RECEIVER_POSITIONS)
+    return run_elastic(operator, source, receivers, STATION_IDS,
                        t0=-0.075, dt=0.001, steps=200, stepper=stepper)
 
 
 def acoustic_box(*, stepper=None):
-    mesh = box_mesh((4, 2, 2), (400.0, 200.0, 200.0))
+    mesh = box_mesh(BOX_CELLS, BOX_SIZE)
     operator = acoustic_operator(mesh, AcousticMaterial(1000.0, 1500.0))
     source = PointSource(PointOperator(operator.space, [SOURCE_POSITION]), [0.01], Ricker(20))
-    receivers = PointOperator(operator.space, [(143, 92, 88), (269, 114, 93)])
-    return run_acoustic(operator, source, receivers, ("STA01", "STA02"),
+    receivers = PointOperator(operator.space, RECEIVER_POSITIONS)
+    return run_acoustic(operator, source, receivers, STATION_IDS,
                         t0=-0.075, dt=0.001, steps=200, stepper=stepper)
 
 
@@ -83,27 +78,3 @@ def acoustic_pulse(*, absorbing=True, stepper=None, steps=1200, dt=0.0005):
     )
 
 
-def main():
-    parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--case", choices=("elastic", "acoustic", "coupled", "absorbing"), default="elastic")
-    parser.add_argument("--stepper", choices=("newmark", "rk4"), default="newmark")
-    args = parser.parse_args()
-    case = args.case
-    stepper = {"newmark": Newmark, "rk4": RK4}[args.stepper]()
-    if case == "coupled":
-        traces = zip(("coupled_pressure.csv", "coupled_displacement.csv"), coupled_box(stepper=stepper))
-    elif case == "absorbing":
-        traces = [("absorbing_pressure.csv", acoustic_pulse(stepper=stepper))]
-    elif case == "acoustic":
-        traces = [("acoustic_pressure.csv", acoustic_box(stepper=stepper))]
-    else:
-        traces = [("elastic_displacement.csv", homogeneous_box(stepper=stepper))]
-    directory = Path("output/firedrake_native")
-    directory.mkdir(parents=True, exist_ok=True)
-    for filename, trace in traces:
-        write_seismogram(directory / filename, trace)
-        print(f"Wrote {directory / filename}")
-
-
-if __name__ == "__main__":
-    main()

@@ -1,1 +1,1 @@
-"""Optional serial Firedrake backend; requires the documented Linux environment."""
+"""Main serial Firedrake implementation; requires the documented Linux environment."""

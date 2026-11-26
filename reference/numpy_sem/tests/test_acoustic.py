@@ -5,13 +5,15 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from main import acoustic_box
-from my_specfem.acoustic import AcousticMaterial, acoustic_operator
-from my_specfem.acquisition import AcousticPointSource, Receiver, Ricker
-from my_specfem.forward import run_acoustic
+from reference.numpy_sem.cases import acoustic_box
+from my_specfem.materials import AcousticMaterial
+from reference.numpy_sem.acoustic import acoustic_operator
+from my_specfem.wavelets import Ricker
+from reference.numpy_sem.acquisition import AcousticPointSource, Receiver
+from reference.numpy_sem.forward import run_acoustic
 from my_specfem.io import write_seismogram
-from my_specfem.mesh import box_mesh
-from my_specfem.sem import discretize, spectral_domain
+from reference.numpy_sem.mesh import box_mesh
+from reference.numpy_sem.sem import discretize, spectral_domain
 
 
 class AcousticTests(unittest.TestCase):

@@ -3,8 +3,8 @@
 import firedrake as fd
 import numpy as np
 
-from my_specfem.acoustic import pressure_from_potential_acceleration
-from my_specfem.acquisition import DISPLACEMENT_CHANNELS, PRESSURE_CHANNELS, Seismogram
+from my_specfem.observables import pressure_from_potential_acceleration
+from my_specfem.observables import DISPLACEMENT_CHANNELS, PRESSURE_CHANNELS, Seismogram
 
 from .systems import FluidSolid, SingleDomain
 from .time_integration import Newmark, State

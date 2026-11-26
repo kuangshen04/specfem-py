@@ -2,12 +2,14 @@ import unittest
 
 import numpy as np
 
-from main import coupled_box
-from my_specfem.acoustic import AcousticMaterial, acoustic_operator
-from my_specfem.coupling import fluid_solid_interface
-from my_specfem.elastic import IsotropicMaterial, elastic_operator
-from my_specfem.mesh import box_mesh
-from my_specfem.sem import discretize, spectral_domain
+from reference.numpy_sem.cases import coupled_box
+from my_specfem.materials import AcousticMaterial
+from reference.numpy_sem.acoustic import acoustic_operator
+from reference.numpy_sem.coupling import fluid_solid_interface
+from my_specfem.materials import IsotropicMaterial
+from reference.numpy_sem.elastic import elastic_operator
+from reference.numpy_sem.mesh import box_mesh
+from reference.numpy_sem.sem import discretize, spectral_domain
 
 
 class CouplingTests(unittest.TestCase):

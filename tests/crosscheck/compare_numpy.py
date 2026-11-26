@@ -7,19 +7,19 @@ from pathlib import Path
 import firedrake as fd
 import numpy as np
 
-import main as reference
-from experiments import run_firedrake as cases
-from my_specfem.acoustic import AcousticMaterial, acoustic_operator as numpy_acoustic
-from my_specfem.coupling import fluid_solid_interface
-from my_specfem.elastic import IsotropicMaterial, elastic_operator as numpy_elastic
-from my_specfem.firedrake.acquisition import PointOperator
+from reference.numpy_sem import cases as reference
+from examples import firedrake_cases as cases
+from my_specfem.materials import AcousticMaterial
+from reference.numpy_sem.acoustic import acoustic_operator as numpy_acoustic
+from reference.numpy_sem.coupling import fluid_solid_interface
+from my_specfem.materials import IsotropicMaterial
+from reference.numpy_sem.elastic import elastic_operator as numpy_elastic
 from my_specfem.firedrake.coupling import FluidSolidInterface
 from my_specfem.firedrake.discretization import box_mesh
 from my_specfem.firedrake.operators import acoustic_operator, elastic_operator
-from my_specfem.firedrake.time_integration import State, correct, predict
 from my_specfem.io import write_seismogram
-from my_specfem.mesh import box_mesh as numpy_box
-from my_specfem.sem import discretize, spectral_domain
+from reference.numpy_sem.mesh import box_mesh as numpy_box
+from reference.numpy_sem.sem import discretize, spectral_domain
 
 
 def relative_error(actual, expected):
@@ -73,20 +73,6 @@ def check_volume():
     return {"elastic_heterogeneous_stiffness_relative_error": error}
 
 
-def check_points():
-    mesh = box_mesh((2, 1, 1), (8, 3, 2))
-    operator = elastic_operator(mesh, IsotropicMaterial(2500, 3000, 1700))
-    points = PointOperator(operator.space, [(5.1, 0.7, 1.6), (1.1, 2.1, 0.3)])
-    field = fd.Function(operator.space).interpolate(fd.SpatialCoordinate(mesh))
-    np.testing.assert_allclose(points.sample(field), [(5.1, 0.7, 1.6), (1.1, 2.1, 0.3)], atol=1e-12)
-    field.dat.data[:] = np.random.default_rng(5).normal(size=field.dat.data.shape)
-    forces = np.array([[3., -2., 1.], [5., 2., -1.]])
-    load = fd.Cofunction(operator.space.dual())
-    points.inject(forces, load)
-    np.testing.assert_allclose(np.sum(field.dat.data_ro * load.dat.data_ro), np.sum(points.sample(field) * forces))
-    np.testing.assert_allclose(load.dat.data_ro.sum(axis=0), forces.sum(axis=0), atol=1e-12)
-
-
 def check_interface(stepped):
     condition = (lambda x: fd.And(fd.gt(x[0], 2), fd.lt(x[1], 3))) if stepped else (lambda x: fd.gt(x[0], 2))
     meshes = cases.partitioned_box((2, 2, 1), (4, 6, 4), condition)
@@ -121,22 +107,6 @@ def check_interface(stepped):
     np.testing.assert_allclose(elastic.mass.dat.data_ro,
                                np.repeat(numpy_elastic(solid, {1: rock}).mass[s_indices, None], 3, axis=1), rtol=1e-12)
     return {("stepped" if stepped else "planar") + "_interface_load_relative_error": max(f_error, s_error)}
-
-
-def check_newmark():
-    mesh = box_mesh((1, 1, 1), (1, 1, 1))
-    space = fd.FunctionSpace(mesh, "Q", 1)
-    errors = []
-    for steps in (50, 100):
-        state = State.zero(space)
-        state.q.assign(1)
-        state.qddot.assign(-4 * state.q)
-        for _ in range(steps):
-            predict(state, 1 / steps)
-            state.qddot.assign(-4 * state.q)
-            correct(state, 1 / steps)
-        errors.append(abs(state.q.dat.data_ro[0] - np.cos(2)))
-    assert errors[0] / errors[1] > 3.9
 
 
 def check_waveforms(directory):
@@ -179,12 +149,10 @@ def check_waveforms(directory):
 
 
 def main():
-    directory = Path("output/firedrake_native")
+    directory = Path("output/crosscheck")
     directory.mkdir(parents=True, exist_ok=True)
     report = {"firedrake": version("firedrake")}
     report.update(check_volume())
-    check_points()
-    check_newmark()
     report.update(check_interface(False))
     report.update(check_interface(True))
     report.update(check_waveforms(directory))

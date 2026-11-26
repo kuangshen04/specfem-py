@@ -1,7 +1,7 @@
 import csv
 from pathlib import Path
 
-from .acquisition import Seismogram
+from .observables import Seismogram
 
 
 def write_seismogram(path: Path, seismogram: Seismogram) -> None:

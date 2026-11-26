@@ -4,8 +4,8 @@ from dataclasses import dataclass
 
 import firedrake as fd
 
-from my_specfem.acoustic import AcousticMaterial
-from my_specfem.elastic import IsotropicMaterial
+from my_specfem.materials import AcousticMaterial
+from my_specfem.materials import IsotropicMaterial
 
 
 @dataclass(frozen=True)

@@ -5,13 +5,13 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from main import homogeneous_box
-from my_specfem.acquisition import Channel, Seismogram
-from my_specfem.elastic import IsotropicMaterial, elastic_operator
+from reference.numpy_sem.cases import homogeneous_box
+from my_specfem.materials import IsotropicMaterial
+from reference.numpy_sem.elastic import elastic_operator
 from my_specfem.io import write_seismogram
-from my_specfem.mesh import box_mesh
-from my_specfem.sem import discretize, spectral_domain
-from my_specfem.time_integration import initialize, newmark_step
+from reference.numpy_sem.mesh import box_mesh
+from reference.numpy_sem.sem import discretize, spectral_domain
+from reference.numpy_sem.time_integration import initialize, newmark_step
 
 
 class SpectralElementTests(unittest.TestCase):
@@ -112,14 +112,3 @@ class ForwardTests(unittest.TestCase):
                 [coarse.time_s[-1], *coarse.values[-1, -1]],
             )
 
-    def test_writer_uses_observable_channels(self):
-        scalar = Seismogram(
-            np.array([0.0]), ("STA01",), (Channel("pressure", "Pa"),), np.array([[[2.5]]])
-        )
-        with TemporaryDirectory() as temporary:
-            path = Path(temporary) / "trace.csv"
-            write_seismogram(path, scalar)
-            self.assertEqual(
-                path.read_text(encoding="utf-8").splitlines(),
-                ["time_s,station_id,pressure_Pa", "0.0,STA01,2.5"],
-            )

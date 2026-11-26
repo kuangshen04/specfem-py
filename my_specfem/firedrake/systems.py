@@ -2,7 +2,7 @@
 
 import firedrake as fd
 
-from my_specfem.acoustic import pressure_from_potential_acceleration
+from my_specfem.observables import pressure_from_potential_acceleration
 
 
 class SingleDomain:

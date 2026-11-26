@@ -4,16 +4,13 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
-from .acoustic import AcousticOperator, pressure_from_potential_acceleration
-from .acquisition import (
-    DISPLACEMENT_CHANNELS,
-    PRESSURE_CHANNELS,
-    AcousticPointSource,
-    Channel,
-    PointForce,
-    Receiver,
-    Seismogram,
+from my_specfem.observables import (
+    DISPLACEMENT_CHANNELS, PRESSURE_CHANNELS, Channel, Seismogram,
+    pressure_from_potential_acceleration,
 )
+
+from .acoustic import AcousticOperator
+from .acquisition import AcousticPointSource, PointForce, Receiver
 from .coupling import FluidSolidInterface
 from .elastic import ElasticOperator
 from .time_integration import Acceleration, State, initialize, newmark_step

@@ -4,29 +4,9 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
+from my_specfem.materials import AcousticMaterial
+
 from .sem import SpectralDomain
-
-
-def pressure_from_potential_acceleration(
-    potential_acceleration: NDArray[np.float64],
-) -> NDArray[np.float64]:
-    """Convert the second time derivative of the scalar potential to pressure in Pa."""
-    return -potential_acceleration
-
-
-@dataclass(frozen=True)
-class AcousticMaterial:
-    density: float
-    vp: float
-
-    def __post_init__(self) -> None:
-        values = np.array([self.density, self.vp])
-        if not np.all(np.isfinite(values) & (values > 0)):
-            raise ValueError("density and vp must be finite and positive")
-
-    @property
-    def bulk_modulus(self) -> float:
-        return self.density * self.vp**2
 
 
 @dataclass(frozen=True)

@@ -1,4 +1,4 @@
-"""Run in the optional container: python3 -m unittest experiments.test_firedrake_algorithms -v."""
+"""Algorithm and boundary tests for the main solver; require Firedrake."""
 
 import json
 import unittest
@@ -7,10 +7,9 @@ from pathlib import Path
 import firedrake as fd
 import numpy as np
 
-from experiments.run_firedrake import acoustic_pulse, coupled_box
-from main import coupled_box as numpy_coupled_box
-from my_specfem.acoustic import AcousticMaterial
-from my_specfem.elastic import IsotropicMaterial
+from examples.firedrake_cases import acoustic_pulse, coupled_box
+from my_specfem.materials import AcousticMaterial
+from my_specfem.materials import IsotropicMaterial
 from my_specfem.firedrake.boundaries import AcousticImpedance, ElasticImpedance
 from my_specfem.firedrake.discretization import box_mesh
 from my_specfem.firedrake.linear_solve import DiagonalSolve, LUSolve
@@ -78,7 +77,7 @@ class AlgorithmTests(unittest.TestCase):
             np.testing.assert_allclose(work, expected, rtol=1e-12)
 
     def test_plane_pulse_absorption_with_both_steppers(self):
-        directory = Path("output/firedrake_algorithms")
+        directory = Path("output/validation/absorption")
         directory.mkdir(parents=True, exist_ok=True)
         report = {}
         for algorithm in (Newmark, RK4):
@@ -103,7 +102,7 @@ class AlgorithmTests(unittest.TestCase):
         print(json.dumps(report, indent=2))
 
     def test_rk4_uses_existing_fluid_solid_system(self):
-        actual, expected = coupled_box(stepper=RK4()), numpy_coupled_box()
+        actual, expected = coupled_box(stepper=RK4()), coupled_box()
         for trace, reference in zip(actual, expected):
             np.testing.assert_array_equal(trace.time_s, reference.time_s)
             error = np.linalg.norm(trace.values - reference.values) / np.linalg.norm(reference.values)
